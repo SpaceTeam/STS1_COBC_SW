@@ -3,6 +3,7 @@
 #include <Sts1CobcSw/FileSystem/FileSystem.hpp>
 #include <Sts1CobcSw/Outcome/Outcome.hpp>
 
+using namespace sts1cobcsw;
 using namespace sts1cobcsw::fs;
 
 auto PrintWorkingDirectory() -> void;

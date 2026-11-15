@@ -9,7 +9,7 @@
 
 using namespace sts1cobcsw::fs;
 
-namespace sts1cobcsw::exp
+namespace
 {
     Path currentWorkingDirectory = "/";
 }
