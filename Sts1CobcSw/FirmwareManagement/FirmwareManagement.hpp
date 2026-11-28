@@ -47,11 +47,6 @@ using ProgramResult = Result<std::uintptr_t>;
 inline constexpr auto partitionSize = 128 * 1024U;
 constexpr auto commitHashLength = 40U;
 constexpr auto numberOfPartitions = 3U;
-// @shivani: add here a constexpr numberOfPartitions = 3U; : Done
-
-
-// @shivani: add here new struct PartitionInfo that contains FirmwareChecksum checksum,
-// std::uint32_t firmwareLength,  etl::vector<Byte, commitHashLength> commitHash : Done
 struct PartitionInfo
 {
     FirmwareChecksums checksum;
@@ -62,6 +57,9 @@ struct PartitionInfo
 extern Partition const primaryPartition;
 extern Partition const secondaryPartition1;
 extern Partition const secondaryPartition2;
+
+inline std::array<Partition const, numberOfPartitions> const partitions{
+    primaryPartition, secondaryPartition1, secondaryPartition2};
 
 
 [[nodiscard]] auto GetPartition(PartitionId partitionId) -> Partition;
