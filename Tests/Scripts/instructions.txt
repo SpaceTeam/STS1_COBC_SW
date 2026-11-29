@@ -1,0 +1,7 @@
+# requirements for the script
+apt install -y python3 python3-serial
+or
+pip install pyserial
+
+# run logger
+python3 beacon-logger.py -p COM9 -o data/beacons.csv
