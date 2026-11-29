@@ -49,29 +49,29 @@ constexpr auto commitHashLength = 40U;
 constexpr auto numberOfPartitions = 3U;
 struct PartitionInfo
 {
-    FirmwareChecksums checksum;
-    std::uint32_t firmwareLength;
-    std::array<Byte, commitHashLength> commitHash;
+    FirmwareChecksums checksum{};
+    std::uint32_t firmwareLength{};
+    std::array<Byte, commitHashLength> commitHash{};
 };
 
 extern Partition const primaryPartition;
 extern Partition const secondaryPartition1;
 extern Partition const secondaryPartition2;
 
-inline std::array<Partition const, numberOfPartitions> const partitions{
-    primaryPartition, secondaryPartition1, secondaryPartition2};
+inline constexpr std::array<Partition const *, numberOfPartitions> const partitions{
+    &primaryPartition, &secondaryPartition1, &secondaryPartition2};
 
 
 [[nodiscard]] auto GetPartition(PartitionId partitionId) -> Partition;
 
 #ifndef BUILD_BOOTLOADER
 [[nodiscard]] auto CheckFirmwareIntegrity(std::uintptr_t startAddress) -> Result<void>;
-#endif
-auto ComputeAndReadFirmwareChecksums(std::uintptr_t startAddress, ErrorCode * errorCode)
-    -> Result<FirmwareChecksums>;
 [[nodiscard]] auto ReadFirmwareLength(std::uintptr_t startAddress) -> Result<std::uint32_t>;
 [[nodiscard]] auto ReadFirmwareCommitHash(std::uintptr_t startAddress, std::span<Byte> data)
     -> Result<void>;
+#endif
+auto ComputeAndReadFirmwareChecksums(std::uintptr_t startAddress, ErrorCode * errorCode)
+    -> FirmwareChecksums;
 
 [[nodiscard]] auto Erase(std::uint16_t flashSector) -> EraseResult;
 [[nodiscard]] auto Program(std::uintptr_t address, std::span<Byte const> data) -> ProgramResult;
