@@ -173,6 +173,12 @@ auto IsFramIntact() -> bool
 
     static_assert(value_of(framSections.Get<"testMemory">().size) % chunkSize == 0);
 
+    if(not fram::framIsWorking.Load())
+    {
+        RODOS::PRINTF("Fram is not working!\n");
+        return false;
+    }
+
     static constexpr auto fillerData = 0xAA_b;
     for(auto address = startAddress; address < endAddress; address += fram::Size(chunkSize))
     {
@@ -198,6 +204,12 @@ auto IsFramIntact() -> bool
 
 auto FillFram() -> void
 {
+    if(not fram::framIsWorking.Load())
+    {
+        RODOS::PRINTF("Fram is not working!\n");
+        return;
+    }
+
     // The first time we run this, the fram is not filled -> we need nChunks times to call
     // isFramIntact (only the first corrupt chunk found is fixed)
     static constexpr auto chunkSize = 2 * 1024U;
@@ -213,6 +225,11 @@ auto FillFram() -> void
 
 auto IsFlashIntact() -> bool
 {
+    if(not persistentVariables.Load<"flashIsWorking">())
+    {
+        return false;
+    }
+
     // we use the lfs read function, as it already implements a crc check for used pages and a
     // pattern for unused pages
     auto readFunction = sts1cobcsw::fs::lfsConfig.read;
