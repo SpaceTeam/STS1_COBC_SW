@@ -106,11 +106,6 @@ auto GetRxDataRate() -> std::uint32_t
 
 auto SendAndWait(std::span<Byte const> data) -> void
 {
-    if(not persistentVariables.Load<"txIsOn">())
-    {
-        DEBUG_PRINT("TX is off, not sending data\n");
-        return;
-    }
     auto result = [&]() -> Result<void>
     {
         auto uciUartProtector = RODOS::ScopeProtector(&uciUartSemaphore);
