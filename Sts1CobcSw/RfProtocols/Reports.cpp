@@ -1,9 +1,11 @@
 #include <Sts1CobcSw/RfProtocols/Reports.hpp>
 
+#include <Sts1CobcSw/FirmwareManagement/FirmwareManagement.hpp>
 #include <Sts1CobcSw/RealTime/RealTime.hpp>
 #include <Sts1CobcSw/RfProtocols/IdCounters.hpp>
 #include <Sts1CobcSw/RfProtocols/Utility.hpp>
 #include <Sts1CobcSw/RfProtocols/Vocabulary.hpp>
+#include <Sts1CobcSw/Serial/Serial.hpp>
 #include <Sts1CobcSw/Vocabulary/MessageTypeIdFields.hpp>
 
 #include <algorithm>
@@ -100,6 +102,28 @@ auto HousekeepingParameterReport::DoSize() const -> std::uint16_t
 {
     return static_cast<std::uint16_t>(
         totalSerialSize<decltype(secondaryHeader_), decltype(structureId), decltype(record_)>);
+}
+
+
+FirmwareMetadataReport::FirmwareMetadataReport(
+    std::array<fw::PartitionInfo, fw::numberOfPartitions> const & partitionInfo)
+    : partitionInfo_(partitionInfo)
+{}
+
+
+auto FirmwareMetadataReport::DoAddTo(etl::ivector<Byte> * dataField) const -> void
+{
+    UpdateMessageTypeCounterAndTime(&secondaryHeader_);
+    auto oldSize = IncreaseSize(dataField, DoSize());
+    auto * cursor = SerializeTo<ccsdsEndianness>(dataField->data() + oldSize, secondaryHeader_);
+    cursor = SerializeTo<ccsdsEndianness>(cursor, partitionInfo_);
+}
+
+
+auto FirmwareMetadataReport::DoSize() const -> std::uint16_t
+{
+    return static_cast<std::uint16_t>(totalSerialSize<decltype(secondaryHeader_)>
+                                      + totalSerialSize<decltype(partitionInfo_)>);
 }
 
 
