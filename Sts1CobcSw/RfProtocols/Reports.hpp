@@ -125,7 +125,7 @@ public:
         std::array<fw::PartitionInfo, fw::numberOfPartitions> const & partitionInfo);
 
 private:
-    static constexpr auto messageTypeId = Make<tm::MessageTypeId, {6, 7}>();
+    static constexpr auto messageTypeId = Make<tm::MessageTypeId, {8, 128}>();
     mutable tm::SpacePacketSecondaryHeader<messageTypeId> secondaryHeader_;
     std::array<fw::PartitionInfo, fw::numberOfPartitions> partitionInfo_;
     auto DoAddTo(etl::ivector<Byte> * dataField) const -> void override;

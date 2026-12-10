@@ -372,8 +372,8 @@ TEST_CASE("Firmware metadata report")
 
     // Packet secondary header
     CHECK(dataField[0] == 0x20_b);  // PUS version number, spacecraft time reference status
-    CHECK(dataField[1] == 6_b);     // Service type ID
-    CHECK(dataField[2] == 7_b);     // Submessage type ID
+    CHECK(dataField[1] == 8_b);     // Service type ID
+    CHECK(dataField[2] == 0x80_b);  // Submessage type ID
     CHECK(dataField[3] == 0_b);     // Message type counter (high byte)
     CHECK(dataField[4] == 0_b);     // Message type counter (low byte)
     CHECK(dataField[5] == 0xAA_b);  // Destination ID (high byte)
