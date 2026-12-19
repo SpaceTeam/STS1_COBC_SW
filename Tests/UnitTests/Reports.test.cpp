@@ -2,6 +2,7 @@
 #include <Tests/Utility/Stringification.hpp>  // IWYU pragma: keep
 
 #include <Sts1CobcSw/FileSystem/FileSystem.hpp>
+#include <Sts1CobcSw/FirmwareManagement/FirmwareManagement.hpp>
 #include <Sts1CobcSw/Fram/Fram.hpp>
 #include <Sts1CobcSw/Fram/FramMock.hpp>
 #include <Sts1CobcSw/Outcome/Outcome.hpp>
@@ -326,6 +327,103 @@ TEST_CASE("Housekeeping parameter report")
     CHECK(dataField[2] == 25_b);  // Submessage type ID
     CHECK(dataField[3] == 0_b);   // Message type counter (high byte)
     CHECK(dataField[4] == 1_b);   // Message type counter (low byte)
+}
+
+TEST_CASE("Firmware metadata report")
+{
+    // Check checksum of primary partition
+    // Check firmware length of secondary partition 1
+    // Check commit hash of secondary partition 2
+
+    using sts1cobcsw::FirmwareMetadataReport;
+    using sts1cobcsw::fw::commitHashLength;
+    using sts1cobcsw::fw::numberOfPartitions;
+    using sts1cobcsw::fw::PartitionInfo;
+
+    auto dataField = etl::vector<Byte, sts1cobcsw::tm::maxPacketDataLength>{};
+
+    // test data for each partition
+    auto metadata = std::array<PartitionInfo, numberOfPartitions>{
+        PartitionInfo{.checksum = {0x1111'1111, 0x2222'2222},
+                      .firmwareLength = 0x0000'1000,
+                      .commitHash = {}},
+        PartitionInfo{.checksum = {0x3333'3333, 0x4444'4444},
+                      .firmwareLength = 0x0000'2000,
+                      .commitHash = {}},
+        PartitionInfo{.checksum = {0x5555'5555, 0x6666'6666},
+                      .firmwareLength = 0x0000'3000,
+                      .commitHash = {}}
+    };
+
+    metadata[0].commitHash.fill(0xAA_b);
+    metadata[1].commitHash.fill(0xBB_b);
+    metadata[2].commitHash.fill(0xCC_b);
+
+    auto report = FirmwareMetadataReport(metadata);
+    auto tBeforeWrite = sts1cobcsw::CurrentRealTime();
+    auto addToResult = report.AddTo(&dataField);
+    auto tAfterWrite = sts1cobcsw::CurrentRealTime();
+
+    // Check that the report was added successfully and the size is correct
+    CHECK(addToResult.has_error() == false);
+    CHECK(dataField.size() == report.Size());
+    REQUIRE(report.Size()
+            == sts1cobcsw::tm::packetSecondaryHeaderLength + totalSerialSize<decltype(metadata)>);
+
+    // Packet secondary header
+    CHECK(dataField[0] == 0x20_b);  // PUS version number, spacecraft time reference status
+    CHECK(dataField[1] == 8_b);     // Service type ID
+    CHECK(dataField[2] == 0x80_b);  // Submessage type ID
+    CHECK(dataField[3] == 0_b);     // Message type counter (high byte)
+    CHECK(dataField[4] == 0_b);     // Message type counter (low byte)
+    CHECK(dataField[5] == 0xAA_b);  // Destination ID (high byte)
+    CHECK(dataField[6] == 0x33_b);  // Destination ID (low byte)
+
+    auto timestamp = Deserialize<RealTime, 7>(dataField);
+    CHECK(tBeforeWrite <= timestamp);
+    CHECK(timestamp <= tAfterWrite);
+
+    // Verify Primary partition data : Computed checksum (4 bytes) and Stored checksum (4 bytes)
+    CHECK(dataField[11] == 0x11_b);
+    CHECK(dataField[12] == 0x11_b);
+    CHECK(dataField[13] == 0x11_b);
+    CHECK(dataField[14] == 0x11_b);
+
+    // skipping firmware length (4 bytes) and commit hash check for Primary partition (40 bytes)
+    // dataField[15] to dataField[22] are firmware length bytes
+    // dataField[23] to dataField[62] are commit hash bytes
+
+
+    // skipping checksum check for Secondary partition 1 (8 bytes)
+    // dataField[63] to dataField[70] are checksum bytes
+
+    // Verify Secondary partition data : firmware length (4 bytes)
+    CHECK(dataField[71] == 0x00_b);
+    CHECK(dataField[72] == 0x00_b);
+    CHECK(dataField[73] == 0x20_b);
+    CHECK(dataField[74] == 0x00_b);
+
+    // skipping commit hash check for Primary partition (40 bytes)
+    // dataField[75] to dataField[114] are commit hash bytes
+
+
+    // skipping checksum (8 bytes) and firmware length (4 bytes) check for Secondary partition 1
+    // dataField[115] to dataField[122] are checksum bytes
+    // dataField[123] to dataField[126] are firmware length bytes
+
+    for(std::size_t i = 0; i < commitHashLength; ++i)
+    {
+        CHECK(dataField[127 + i] == 0xCC_b);
+    }
+
+    // Verify message type counter increment
+    dataField.clear();
+    addToResult = report.AddTo(&dataField);
+
+    CHECK(addToResult.has_error() == false);
+    REQUIRE(dataField.size() == report.Size());
+    CHECK(dataField[3] == 0_b);
+    CHECK(dataField[4] == 1_b);
 }
 
 

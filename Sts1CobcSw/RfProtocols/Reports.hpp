@@ -2,6 +2,7 @@
 
 
 #include <Sts1CobcSw/FileSystem/FileSystem.hpp>
+#include <Sts1CobcSw/FirmwareManagement/FirmwareManagement.hpp>
 #include <Sts1CobcSw/Fram/Fram.hpp>
 #include <Sts1CobcSw/Outcome/Outcome.hpp>
 #include <Sts1CobcSw/RfProtocols/Configuration.hpp>
@@ -112,6 +113,21 @@ private:
     static constexpr std::uint8_t structureId = 0;
     TelemetryRecord record_;
 
+    auto DoAddTo(etl::ivector<Byte> * dataField) const -> void override;
+    [[nodiscard]] auto DoSize() const -> std::uint16_t override;
+};
+
+
+class FirmwareMetadataReport : public Payload
+{
+public:
+    explicit FirmwareMetadataReport(
+        std::array<fw::PartitionInfo, fw::numberOfPartitions> const & partitionInfo);
+
+private:
+    static constexpr auto messageTypeId = Make<tm::MessageTypeId, {8, 128}>();
+    mutable tm::SpacePacketSecondaryHeader<messageTypeId> secondaryHeader_;
+    std::array<fw::PartitionInfo, fw::numberOfPartitions> partitionInfo_;
     auto DoAddTo(etl::ivector<Byte> * dataField) const -> void override;
     [[nodiscard]] auto DoSize() const -> std::uint16_t override;
 };

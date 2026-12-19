@@ -139,6 +139,7 @@ auto Handle(UpdateEduQueueFunction const & function, RequestId const & requestId
 auto Handle(SetActiveFirmwareFunction const & function, RequestId const & requestId) -> void;
 auto Handle(SetBackupFirmwareFunction const & function, RequestId const & requestId) -> void;
 auto Handle(CheckFirmwareIntegrityFunction const & function, RequestId const & requestId) -> void;
+auto Handle(RequestFirmwareMetadataFunction const & function, RequestId const & requestId) -> void;
 
 [[nodiscard]] auto ToRequestId(SpacePacketPrimaryHeader const & header) -> RequestId;
 [[nodiscard]] auto GetValue(Parameter::Id parameterId) -> Parameter::Value;
@@ -576,6 +577,9 @@ auto Handle(PerformAFunctionRequest const & request, RequestId const & requestId
         case FunctionId::checkFirmwareIntegrity:
             VerifyAndHandle<ParseAsCheckFirmwareIntegrityFunction>(request, requestId);
             return;
+        case FunctionId::requestFirmwareMetadata:
+            VerifyAndHandle<ParseAsRequestFirmwareMetadataFunction>(request, requestId);
+            return;
     }
 }
 
@@ -880,6 +884,40 @@ auto Handle(CheckFirmwareIntegrityFunction const & function, RequestId const & r
     if(result.has_error())
     {
         DEBUG_PRINT("Failed to check firmware integrity: %s\n", ToCZString(result.error()));
+        SendAndWait(FailedCompletionOfExecutionVerificationReport(requestId, result.error()));
+        return;
+    }
+}
+
+
+auto Handle([[maybe_unused]] RequestFirmwareMetadataFunction const & function,
+            RequestId const & requestId) -> void
+{
+    auto result = [&]() -> Result<void>
+    {
+        auto errorCode = ErrorCode::eduIsNotAlive;
+        auto parameterInfos = std::array<fw::PartitionInfo, fw::numberOfPartitions>{};
+
+        for(std::size_t i = 0; i < fw::numberOfPartitions; ++i)
+        {
+            OUTCOME_TRY(parameterInfos[i].firmwareLength,
+                        fw::ReadFirmwareLength(fw::partitions[i]->startAddress));
+            parameterInfos[i].checksum =
+                fw::ComputeAndReadFirmwareChecksums(fw::partitions[i]->startAddress, &errorCode);
+            if(errorCode != ErrorCode::eduIsNotAlive)
+            {
+                return errorCode;
+            }
+            OUTCOME_TRY(fw::ReadFirmwareCommitHash(fw::partitions[i]->startAddress,
+                                                   parameterInfos[i].commitHash));
+        }
+
+        SendAndWait(FirmwareMetadataReport(parameterInfos));
+        return outcome_v2::success();
+    }();
+    if(result.has_error())
+    {
+        DEBUG_PRINT("Failed to check firmware metadata: %s\n", ToCZString(result.error()));
         SendAndWait(FailedCompletionOfExecutionVerificationReport(requestId, result.error()));
         return;
     }

@@ -422,6 +422,18 @@ auto ParseAsCheckFirmwareIntegrityFunction(std::span<Byte const> buffer)
 }
 
 
+auto ParseAsRequestFirmwareMetadataFunction(std::span<Byte const> buffer)
+    -> Result<RequestFirmwareMetadataFunction>
+{
+    if(buffer.size() != 0)
+    {
+        return ErrorCode::invalidDataLength;
+    }
+    auto function = RequestFirmwareMetadataFunction{};
+    return function;
+}
+
+
 template<std::endian endianness>
 auto DeserializeFrom(void const * source, LoadRawMemoryDataAreasRequest * header) -> void const *
 {
