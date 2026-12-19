@@ -904,6 +904,10 @@ auto Handle([[maybe_unused]] RequestFirmwareMetadataFunction const & function,
                         fw::ReadFirmwareLength(fw::partitions[i]->startAddress));
             parameterInfos[i].checksum =
                 fw::ComputeAndReadFirmwareChecksums(fw::partitions[i]->startAddress, &errorCode);
+            if(errorCode != ErrorCode::eduIsNotAlive)
+            {
+                return errorCode;
+            }
             OUTCOME_TRY(fw::ReadFirmwareCommitHash(fw::partitions[i]->startAddress,
                                                    parameterInfos[i].commitHash));
         }
