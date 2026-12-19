@@ -8,6 +8,9 @@
 
 #include <algorithm>
 
+#include "Sts1CobcSw/FirmwareManagement/FirmwareManagement.hpp"
+#include "Sts1CobcSw/Serial/Serial.hpp"
+
 
 namespace sts1cobcsw
 {
@@ -100,6 +103,28 @@ auto HousekeepingParameterReport::DoSize() const -> std::uint16_t
 {
     return static_cast<std::uint16_t>(
         totalSerialSize<decltype(secondaryHeader_), decltype(structureId), decltype(record_)>);
+}
+
+
+FirmwareMetadataReport::FirmwareMetadataReport(
+    std::array<fw::PartitionInfo, fw::numberOfPartitions> const & partitionInfo)
+    : partitionInfo_(partitionInfo)
+{}
+
+
+auto FirmwareMetadataReport::DoAddTo(etl::ivector<Byte> * dataField) const -> void
+{
+    UpdateMessageTypeCounterAndTime(&secondaryHeader_);
+    auto oldSize = IncreaseSize(dataField, DoSize());
+    auto * cursor = SerializeTo<ccsdsEndianness>(dataField->data() + oldSize, secondaryHeader_);
+    cursor = SerializeTo<ccsdsEndianness>(cursor, partitionInfo_);
+}
+
+
+auto FirmwareMetadataReport::DoSize() const -> std::uint16_t
+{
+    return static_cast<std::uint16_t>(totalSerialSize<decltype(secondaryHeader_)>
+                                      + totalSerialSize<decltype(partitionInfo_)>);
 }
 
 
