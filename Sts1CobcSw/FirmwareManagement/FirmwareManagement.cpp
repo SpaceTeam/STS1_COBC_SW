@@ -1,7 +1,5 @@
 #include <Sts1CobcSw/FirmwareManagement/FirmwareManagement.hpp>
 
-#include <Sts1CobcSw/Outcome/Outcome.hpp>
-
 #ifndef __linux__
     #include <Sts1CobcSw/CmsisDevice/stm32f411xe.h>
 #endif
@@ -130,7 +128,7 @@ auto ReadFirmwareCommitHash(std::uintptr_t startAddress, std::span<Byte> data) -
     }
     // First 4 bytes are firmware length
     Read(startAddress + sizeof(std::uint32_t), data);
-    return outcome_v2::success();  // TODO: ask - we only return success not the length?
+    return outcome_v2::success();
 }
 #endif
 
@@ -175,7 +173,7 @@ auto ComputeAndReadFirmwareChecksums(std::uintptr_t startAddress, ErrorCode * er
     }
     Read(startAddress + length, Span(&uint32Buffer));
     auto storedCrc = Deserialize<std::endian::little, std::uint32_t>(uint32Buffer);
-    return {.computed = computedCrc, .stored = storedCrc};
+    return FirmwareChecksums{.computed = computedCrc, .stored = storedCrc};
 }
 
 

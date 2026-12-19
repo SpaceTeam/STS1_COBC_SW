@@ -762,7 +762,7 @@ TEST_CASE("CheckFirmwareIntegrityFunction")
 TEST_CASE("FimwareMetadataFunction")
 {
     auto emptyBuffer = etl::vector<Byte, sts1cobcsw::tc::maxPacketLength>{};
-    //buffer size should be empty
+    // buffer size should be empty
     emptyBuffer.resize(0);
 
     auto parseResult = sts1cobcsw::ParseAsRequestFirmwareMetadataFunction(emptyBuffer);

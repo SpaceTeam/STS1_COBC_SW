@@ -1,15 +1,14 @@
 #include <Sts1CobcSw/RfProtocols/Reports.hpp>
 
+#include <Sts1CobcSw/FirmwareManagement/FirmwareManagement.hpp>
 #include <Sts1CobcSw/RealTime/RealTime.hpp>
 #include <Sts1CobcSw/RfProtocols/IdCounters.hpp>
 #include <Sts1CobcSw/RfProtocols/Utility.hpp>
 #include <Sts1CobcSw/RfProtocols/Vocabulary.hpp>
+#include <Sts1CobcSw/Serial/Serial.hpp>
 #include <Sts1CobcSw/Vocabulary/MessageTypeIdFields.hpp>
 
 #include <algorithm>
-
-#include "Sts1CobcSw/FirmwareManagement/FirmwareManagement.hpp"
-#include "Sts1CobcSw/Serial/Serial.hpp"
 
 
 namespace sts1cobcsw
