@@ -898,13 +898,14 @@ auto Handle([[maybe_unused]] RequestFirmwareMetadataFunction const & function,
         auto errorCode = ErrorCode::eduIsNotAlive;
         auto parameterInfos = std::array<fw::PartitionInfo, fw::numberOfPartitions>{};
 
-        for(std::size_t i = 0; i< fw::numberOfPartitions; ++i) {
+        for(std::size_t i = 0; i < fw::numberOfPartitions; ++i)
+        {
             OUTCOME_TRY(parameterInfos[i].firmwareLength,
-                        fw::ReadFirmwareLength(fw::partitions[i].startAddress));
-            OUTCOME_TRY(parameterInfos[i].checksum,
-                        fw::ComputeAndReadFirmwareChecksums(fw::partitions[i].startAddress, &errorCode));
-            OUTCOME_TRY(
-                fw::ReadFirmwareCommitHash(fw::partitions[i].startAddress, parameterInfos[i].commitHash));
+                        fw::ReadFirmwareLength(fw::partitions[i]->startAddress));
+            parameterInfos[i].checksum =
+                fw::ComputeAndReadFirmwareChecksums(fw::partitions[i]->startAddress, &errorCode);
+            OUTCOME_TRY(fw::ReadFirmwareCommitHash(fw::partitions[i]->startAddress,
+                                                   parameterInfos[i].commitHash));
         }
 
         SendAndWait(FirmwareMetadataReport(parameterInfos));

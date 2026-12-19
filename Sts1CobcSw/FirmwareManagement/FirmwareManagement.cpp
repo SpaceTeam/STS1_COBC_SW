@@ -83,8 +83,7 @@ auto CheckFirmwareIntegrity(std::uintptr_t startAddress) -> Result<void>
     // We don't have (want) ErrorCode::noError, so we use eduIsNotAlive which is obviously not an
     // error code that ComputeAndReadFirmwareChecksums() would return
     auto errorCode = ErrorCode::eduIsNotAlive;
-    auto checksums = ComputeAndReadFirmwareChecksums(startAddress, &errorCode)
-                         .value();
+    auto checksums = ComputeAndReadFirmwareChecksums(startAddress, &errorCode);
     if(errorCode != ErrorCode::eduIsNotAlive)
     {
         return errorCode;
@@ -94,51 +93,6 @@ auto CheckFirmwareIntegrity(std::uintptr_t startAddress) -> Result<void>
         return ErrorCode::corrupt;
     }
     return outcome_v2::success();
-}
-#endif
-
-
-// Partition structure:
-// - Length: without CRC at the end, 4 bytes, in little endian
-// - Data
-// - Checksum: CRC-32 over length + data, in little endian
-auto ComputeAndReadFirmwareChecksums(std::uintptr_t startAddress, ErrorCode * errorCode)
-    -> Result<FirmwareChecksums>
-{
-    if((startAddress % sizeof(std::uint32_t)) != 0)
-    {
-        *errorCode = ErrorCode::misaligned;
-        return FirmwareChecksums{.computed = 0U, .stored = ~0U};
-    }
-    auto uint32Buffer = SerialBuffer<std::uint32_t>{};
-    Read(startAddress, Span(&uint32Buffer));
-    auto length = Deserialize<std::endian::little, std::uint32_t>(uint32Buffer);
-    // The length includes the 4 bytes for itself but not the the CRC-32 checksum at the end. The
-    // CRC-32 value must be 4-byte aligned.
-    auto lengthIsValid = sizeof(std::uint32_t) <= length
-                     and length <= (partitionSize - sizeof(std::uint32_t))
-                     and (length % sizeof(std::uint32_t)) == 0;
-    if(not lengthIsValid)
-    {
-        *errorCode = ErrorCode::invalidLength;
-        return FirmwareChecksums{.computed = 0U, .stored = ~0U};
-    }
-
-    auto buffer = std::array<Byte, 128>{};  // NOLINT(*magic-numbers)
-    auto data = std::span(buffer).first(sizeof(length));
-    Read(startAddress, data);
-    auto computedCrc = ComputeCrc32(data);
-    for(auto offset = sizeof(length); offset < length;)
-    {
-        auto chunkSize = std::min<std::size_t>(buffer.max_size(), length - offset);
-        data = std::span(buffer).first(chunkSize);
-        Read(startAddress + offset, data);
-        computedCrc = ComputeCrc32(computedCrc, data);
-        offset += chunkSize;
-    }
-    Read(startAddress + length, Span(&uint32Buffer));
-    auto storedCrc = Deserialize<std::endian::little, std::uint32_t>(uint32Buffer);
-    return FirmwareChecksums{.computed = computedCrc, .stored = storedCrc};
 }
 
 
@@ -176,7 +130,52 @@ auto ReadFirmwareCommitHash(std::uintptr_t startAddress, std::span<Byte> data) -
     }
     // First 4 bytes are firmware length
     Read(startAddress + sizeof(std::uint32_t), data);
-    return outcome_v2::success();   //TODO: ask - we only return success not the length?
+    return outcome_v2::success();  // TODO: ask - we only return success not the length?
+}
+#endif
+
+
+// Partition structure:
+// - Length: without CRC at the end, 4 bytes, in little endian
+// - Data
+// - Checksum: CRC-32 over length + data, in little endian
+auto ComputeAndReadFirmwareChecksums(std::uintptr_t startAddress, ErrorCode * errorCode)
+    -> FirmwareChecksums
+{
+    if((startAddress % sizeof(std::uint32_t)) != 0)
+    {
+        *errorCode = ErrorCode::misaligned;
+        return {.computed = 0U, .stored = ~0U};
+    }
+    auto uint32Buffer = SerialBuffer<std::uint32_t>{};
+    Read(startAddress, Span(&uint32Buffer));
+    auto length = Deserialize<std::endian::little, std::uint32_t>(uint32Buffer);
+    // The length includes the 4 bytes for itself but not the the CRC-32 checksum at the end. The
+    // CRC-32 value must be 4-byte aligned.
+    auto lengthIsValid = sizeof(std::uint32_t) <= length
+                     and length <= (partitionSize - sizeof(std::uint32_t))
+                     and (length % sizeof(std::uint32_t)) == 0;
+    if(not lengthIsValid)
+    {
+        *errorCode = ErrorCode::invalidLength;
+        return {.computed = 0U, .stored = ~0U};
+    }
+
+    auto buffer = std::array<Byte, 128>{};  // NOLINT(*magic-numbers)
+    auto data = std::span(buffer).first(sizeof(length));
+    Read(startAddress, data);
+    auto computedCrc = ComputeCrc32(data);
+    for(auto offset = sizeof(length); offset < length;)
+    {
+        auto chunkSize = std::min<std::size_t>(buffer.max_size(), length - offset);
+        data = std::span(buffer).first(chunkSize);
+        Read(startAddress + offset, data);
+        computedCrc = ComputeCrc32(computedCrc, data);
+        offset += chunkSize;
+    }
+    Read(startAddress + length, Span(&uint32Buffer));
+    auto storedCrc = Deserialize<std::endian::little, std::uint32_t>(uint32Buffer);
+    return {.computed = computedCrc, .stored = storedCrc};
 }
 
 
