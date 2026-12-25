@@ -81,6 +81,33 @@ public:
 };
 
 
+auto periodicTaskStartTime = RodosTime(0);
+
+
+template<int intervalInMs>
+class PeriodicTask
+{
+public:
+    static constexpr auto startTime = RodosTime(0);
+    int nExecutions = 0;
+
+    auto Execute() -> RodosTime
+    {
+        ++nExecutions;
+        return periodicTaskStartTime + nExecutions * intervalInMs * ms;
+    }
+};
+
+
+auto SimulateRun(auto * scheduler, int nIterations) -> void
+{
+    for(auto i = 0; i < nIterations; ++i)
+    {
+        SuspendUntil(scheduler->ExecuteDueTasks());
+    }
+}
+
+
 class TaskWithoutStartTime
 {
 public:
@@ -187,5 +214,24 @@ TEST_CASE("Tasks returning a time in the past are delayed by minimumTaskInterval
     auto timeBeforeExecution = CurrentRodosTime();
     auto nextExecutionTime = scheduler.ExecuteDueTasks();
     CHECK(nextExecutionTime >= timeBeforeExecution + minimumTaskInterval);
+}
+
+
+TEST_CASE("A task is executed repeatedly")
+{
+    periodicTaskStartTime = CurrentRodosTime();
+    auto scheduler = Scheduler<PeriodicTask<10>>{};
+    SimulateRun(&scheduler, 5);
+    CHECK(scheduler.Get<PeriodicTask<10>>().nExecutions == 5);
+}
+
+
+TEST_CASE("Tasks with different intervals are executed at their own rate")
+{
+    periodicTaskStartTime = CurrentRodosTime();
+    auto scheduler = Scheduler<PeriodicTask<10>, PeriodicTask<30>>{};
+    SimulateRun(&scheduler, 6);
+    CHECK(scheduler.Get<PeriodicTask<10>>().nExecutions == 6);
+    CHECK(scheduler.Get<PeriodicTask<30>>().nExecutions == 2);
 }
 }
