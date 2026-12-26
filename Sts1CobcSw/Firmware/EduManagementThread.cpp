@@ -1,4 +1,4 @@
-#include <Sts1CobcSw/Firmware/EduPowerManagementThread.hpp>
+#include <Sts1CobcSw/Firmware/EduPowerManagementLThread.hpp>
 #include <Sts1CobcSw/Firmware/StartupAndSpiSupervisorThread.hpp>
 #include <Sts1CobcSw/Firmware/ThreadPriorities.hpp>
 #include <Sts1CobcSw/RodosTime/RodosTime.hpp>
@@ -20,7 +20,6 @@ constexpr auto stackSize = 6000U;
 // TODO: move constants here from the old thread files
 constexpr auto eduListenerTaskInterval = 1 * s;
 constexpr auto eduProgramTransferTaskInterval = 5 * s;
-constexpr auto eduPowerManagementTaskInterval = 2 * s;
 
 
 class EduListenerLThread
@@ -54,27 +53,6 @@ public:
     {
         // TODO: move TIME_LOOP body of EduProgramTransferThread::run() here
         return CurrentRodosTime() + eduProgramTransferTaskInterval;
-    }
-};
-
-
-class EduPowerManagementLThread
-{
-public:
-    static constexpr auto startTime =
-        RodosTime(0) + totalStartupTestTimeout + eduPowerManagementThreadStartDelay;
-
-    auto Initialize() -> void
-    {
-        // TODO: move init() code of EduPowerManagementThread here
-    }
-
-
-    [[nodiscard]] auto Execute() -> RodosTime
-    {
-        // TODO: move TIME_LOOP body of EduPowerManagementThread::run() here
-        // including ResetEdu() flag handling; every 'continue' becomes a 'return'
-        return CurrentRodosTime() + eduPowerManagementTaskInterval;
     }
 };
 

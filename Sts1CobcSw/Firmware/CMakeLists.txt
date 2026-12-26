@@ -4,7 +4,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL Generic)
         PRIVATE EduHeartbeatThread.cpp
                 EduListenerThread.cpp
                 EduManagementThread.cpp
-                EduPowerManagementThread.cpp
+                EduPowerManagementLThread.cpp
                 EduProgramQueueThread.cpp
                 EduProgramTransferThread.cpp
                 FileTransferThread.cpp
